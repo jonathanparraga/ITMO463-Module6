@@ -48,49 +48,55 @@ const s3 = new S3Client({ region: REGION });
 // I hardcoded my S3 bucket name, this you need to determine dynamically
 // Using the AWS JavaScript SDK
 ///////////////////////////////////////////////////////////////////////////
-//var bucketName = 'jrh-raw-bucket';
-//listBuckets().then(result =>{bucketName = result;}).catch(err=>{console.error("listBuckets function call failed.")});
-	var upload = multer({
-        storage: multerS3({
-        s3: s3,
-        bucket: bucketName,
-			const params = await listBuckets();
-			cb(null, params.Bucket);
-		  } catch (err) {
-			cb(err);
-		  }
-    },   
-        key: function (req, file, cb) {
-            cb(null, file.originalname);
-            }
-    })
-	});
+// Dynamically detect the raw S3 bucket instead of hardcoding it.
+var upload = multer({
+  storage: multerS3({
+    s3: s3,
+    bucket: async function (req, file, cb) {
+      try {
+        const params = await listBuckets();
+        cb(null, params.Bucket);
+      } catch (err) {
+        cb(err);
+      }
+    },
+    key: function (req, file, cb) {
+      cb(null, file.originalname);
+    }
+  })
+});
 
 //////////////////////////////////////////////////////////
 // Add S3 ListBucket code
 //
-var bucket_name = "";
-const listBuckets = async () => {
+const getRawBucketName = async () => {
+  const client = new S3Client({ region: REGION });
+  const command = new ListBucketsCommand({});
 
-	const client = new S3Client({region: REGION });
-        const command = new ListBucketsCommand({});
-	try {
-		const results = await client.send(command);
-		//console.log("List Buckets Results: ", results.Buckets[0].Name);
-                for ( let element of results.Buckets ) {
-                        if ( element.Name.includes("raw") ) {
-                                console.log(element.Name)
-                                bucket_name = element.Name
-                        } }
-                
-                const params = {
-			Bucket: bucket_name
-		}
-		return params;
-	
-} catch (err) {
-	console.error(err);
-}
+  try {
+    const results = await client.send(command);
+
+    for (let element of results.Buckets) {
+      if (element.Name.includes("raw")) {
+        console.log("Raw bucket found:", element.Name);
+        return element.Name;
+      }
+    }
+
+    throw new Error("No raw S3 bucket found. Make sure your raw bucket name includes 'raw'.");
+
+  } catch (err) {
+    console.error("listBuckets failed:", err);
+    throw err;
+  }
+};
+
+const listBuckets = async () => {
+  const bucketName = await getRawBucketName();
+
+  return {
+    Bucket: bucketName
+  };
 };
 
 ///////////////////////////////////////
