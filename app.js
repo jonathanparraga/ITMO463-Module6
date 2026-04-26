@@ -256,8 +256,8 @@ const sendMessageToQueue = async (req, res, recordID) => {
 console.log("Enter SQS Send Message...");
 let sqsQueueURL = await listSqsQueueURL(req, res);
 console.log("Sent RecordNumber: " + recordID);
-let recordID = recNum;
-let recordID = await retrieveLastDynamoRecordID(recNum);
+//let recordID = recNum;
+//let recordID = await retrieveLastDynamoRecordID(recNum);
   
   const client = new SQSClient({ region: REGION });
   const input = {
