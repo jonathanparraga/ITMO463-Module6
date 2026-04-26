@@ -24,7 +24,14 @@ const {
   GetQueueUrlCommand,
   SendMessageCommand,
   ListQueuesCommand,
-} = require("@aws-sdk/client-sqs")
+} = require("@aws-sdk/client-sqs");
+
+const {
+  ListTablesCommand,
+  DynamoDBClient,
+  ScanCommand,
+  PutItemCommand,
+} = require("@aws-sdk/client-dynamodb");
 
 
 // https://www.npmjs.com/package/uuid
@@ -198,7 +205,7 @@ const subscribeEmailToSNSTopic = async (req, res) => {
   let email = req.body['email']
   const params = {
     // CHANGE ENDPOINT EMAIL TO YOUR OWN
-    Endpoint: email,
+    Endpoint: req.body['email'],
     Protocol: "email",
     TopicArn: topicArn.Topics[0].TopicArn,
   };
@@ -242,8 +249,8 @@ const sendMessageToQueue = async (req, res, recordID) => {
 console.log("Enter SQS Send Message...");
 let sqsQueueURL = await listSqsQueueURL(req, res);
 console.log("Sent RecordNumber: " + recordID);
-//let recordID = recNum;
-//let recordID = await retrieveLastDynamoRecordID(recNum);
+let recordID = recNum;
+let recordID = await retrieveLastDynamoRecordID(recNum);
 const client = new SQSClient( {region: REGION });
 const input = { // SendMessageRequest
   QueueUrl: sqsQueueURL, // required

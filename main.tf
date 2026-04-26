@@ -235,6 +235,26 @@ resource "aws_iam_role_policy" "sqs_fullaccess_policy" {
   })
 }
 
+resource "aws_iam_role_policy" "dynamodb_fullaccess_policy" {
+  name = "dynamodb_fullaccess_policy"
+  role = aws_iam_role.role.id
+
+  # Terraform's "jsonencode" function converts a
+  # Terraform expression result to valid JSON syntax.
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Action = [
+          "dynamodb:*",
+        ]
+        Effect   = "Allow"
+        Resource = "*"
+      },
+    ]
+  })
+}
+
 # creating a private IPv4 subnet per AZ
 # https://stackoverflow.com/questions/63991120/automatically-create-a-subnet-for-each-aws-availability-zone-in-terraform
 # https://stackoverflow.com/questions/26706683/ec2-t2-micro-instance-has-no-public-dns
@@ -548,9 +568,18 @@ resource "aws_dynamodb_table" "coursera-dynamodb-table" {
   read_capacity  = 20
   write_capacity = 20
   # Add hash key of type String and the RecordNumber attribute
-
+  hash_key       = "RecordNumber"
   # This will be the UUID and how we uniquely identify records
+  range_key      = "Email"
+attribute {
+    name = "RecordNumber"
+    type = "S"
+  }
 
+attribute {
+    name = "Email"
+    type = "S"
+  }
 
   tags = {
     Name        = var.tag-name
@@ -563,18 +592,19 @@ resource "aws_dynamodb_table" "coursera-dynamodb-table" {
 # https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/dynamodb_table_item
 ##############################################################################
 
-resource "aws_dynamodb_table_item" "insert-sample-record" {
-  depends_on = [aws_dynamodb_table.coursera-dynamodb-table]
+resource "aws_dynamodb" "insert-sample-record" {
+  depends_on = [aws_dynamodb.coursera-dynamodb-table]
   table_name = aws_dynamodb_table.coursera-dynamodb-table.name
   hash_key   = aws_dynamodb_table.coursera-dynamodb-table.hash_key
+  range_key  = aws_dynamodb_table.coursera-dynamodb-table.range_key
 
   item = <<ITEM
 {
-  "Email": {"S": ""},
-  "RecordNumber": {"S": ""},
-  "CustomerName": {"S": ""},
-  "Phone": {"S": ""},
-  "Stat": {"N": ""},
+  "Email": {"S": "jparraga@hawk.illinoistech.edu"},
+  "RecordNumber": {"S": "998765423152145"},
+  "CustomerName": {"S": "Jonathan Parraga"},
+  "Phone": {"S": "555-666-7777"},
+  "Stat": {"N": "0"},
   "RAWS3URL": {"S": ""},
   "FINSIHEDS3URL": {"S": ""}
 }
