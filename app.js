@@ -31,6 +31,7 @@ const {
   DynamoDBClient,
   ScanCommand,
   PutItemCommand,
+  QueryCommand,
 } = require("@aws-sdk/client-dynamodb");
 
 
@@ -47,12 +48,18 @@ const s3 = new S3Client({ region: REGION });
 // I hardcoded my S3 bucket name, this you need to determine dynamically
 // Using the AWS JavaScript SDK
 ///////////////////////////////////////////////////////////////////////////
-var bucketName = 'jrh-raw-bucket';
+//var bucketName = 'jrh-raw-bucket';
 //listBuckets().then(result =>{bucketName = result;}).catch(err=>{console.error("listBuckets function call failed.")});
 	var upload = multer({
         storage: multerS3({
         s3: s3,
         bucket: bucketName,
+			const params = await listBuckets();
+			cb(null, params.Bucket);
+		  } catch (err) {
+			cb(err);
+		  }
+    },   
         key: function (req, file, cb) {
             cb(null, file.originalname);
             }
@@ -70,7 +77,7 @@ const listBuckets = async () => {
 	try {
 		const results = await client.send(command);
 		//console.log("List Buckets Results: ", results.Buckets[0].Name);
-                for ( element of results.Buckets ) {
+                for ( let element of results.Buckets ) {
                         if ( element.Name.includes("raw") ) {
                                 console.log(element.Name)
                                 bucket_name = element.Name
@@ -251,19 +258,20 @@ let sqsQueueURL = await listSqsQueueURL(req, res);
 console.log("Sent RecordNumber: " + recordID);
 let recordID = recNum;
 let recordID = await retrieveLastDynamoRecordID(recNum);
-const client = new SQSClient( {region: REGION });
-const input = { // SendMessageRequest
-  QueueUrl: sqsQueueURL, // required
-  //MessageBody: String(recordID), // required
-  MessageBody: String(recordID), // required
-};
-const command = new SendMessageCommand(input);
-try {
-const response = await client.send(command);
-return response;
-} catch (err) {
-  console.error(err)
-}
+  
+  const client = new SQSClient({ region: REGION });
+  const input = {
+    QueueUrl: sqsQueueURL,
+    MessageBody: String(recordID),
+											
+  };
+  const command = new SendMessageCommand(input);
+  try {
+    const response = await client.send(command);
+    return response;
+  } catch (err) {
+    console.error(err);
+  }
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -407,7 +415,7 @@ FINSIHEDS3URL VARCHAR(200)
 
 console.log("Finished inserting item...");
 console.log("Returning: " + RecordNumber);
-const getSendMessageToQueue = await sendMessageToQueue(res,req,RecordNumber);
+const getSendMessageToQueue = await sendMessageToQueue(req,res,RecordNumber);
 
 return(RecordNumber);
 };
