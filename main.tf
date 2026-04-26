@@ -570,17 +570,17 @@ resource "aws_dynamodb_table" "coursera-dynamodb-table" {
   # Add hash key of type String and the RecordNumber attribute
   hash_key = "RecordNumber"
   # This will be the UUID and how we uniquely identify records
-  range_key = "Email"
+#  range_key = "Email"
   attribute {
     name = "RecordNumber"
     type = "S"
   }
 
-  attribute {
-    name = "Email"
-    type = "S"
-  }
-
+#  attribute {
+#    name = "Email"
+#    type = "S"
+#  }
+#
   tags = {
     Name        = var.tag-name
     Environment = "production"
@@ -592,11 +592,11 @@ resource "aws_dynamodb_table" "coursera-dynamodb-table" {
 # https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/dynamodb_table_item
 ##############################################################################
 
-resource "aws_dynamodb" "insert-sample-record" {
-  depends_on = [aws_dynamodb.coursera-dynamodb-table]
+resource "aws_dynamodb_table_item" "insert-sample-record" {
+  depends_on = [aws_dynamodb_table.coursera-dynamodb-table]
   table_name = aws_dynamodb_table.coursera-dynamodb-table.name
   hash_key   = aws_dynamodb_table.coursera-dynamodb-table.hash_key
-  range_key  = aws_dynamodb_table.coursera-dynamodb-table.range_key
+# range_key  = aws_dynamodb_table.coursera-dynamodb-table.range_key
 
   item = <<ITEM
 {
@@ -605,8 +605,8 @@ resource "aws_dynamodb" "insert-sample-record" {
   "CustomerName": {"S": "Jonathan Parraga"},
   "Phone": {"S": "555-666-7777"},
   "Stat": {"N": "0"},
-  "RAWS3URL": {"S": ""},
-  "FINSIHEDS3URL": {"S": ""}
+  "RAWS3URL": {"S": "sample"},
+  "FINSIHEDS3URL": {"S": "sample"}
 }
 ITEM
 }
